@@ -62,3 +62,34 @@ awk -F: '\$4 == 100 {print \$1}' /etc/passwd    # two existing users have a prim
 sudo visudo -f /etc/sudoers.d/anil
 # anil  ALL=(ALL)   /usr/bin/id, /usr/bin/systemctl status sshd.service
 ```
+
+## Day 4: Groups, Password Aging, Locking & Basic Permissions (December 12, 2026)
+
+### Groups
+* `groupadd -g <gid>` sets a GID; `groupadd -r` creates a system group.
+* `groupmod -n <new> <old>` renames a group; `groupmod -g <gid>` changes its GID.
+* `groupmod -aU <user> <group>` appends a member without wiping existing ones.
+* `newgrp <group>` opens a subshell with that active primary group (`exit` leaves it).
+* `groupdel` fails while any user still has that group as their primary GID.
+
+### Password Aging & Account State
+* `chage -l <user>` shows aging; `passwd -S <user>` gives a one-line status (`P` set, `L` locked).
+* `chage` flags: `-m` min days, `-M` max days `-W` warn, `-I` inactive grace, `-E` account expiry (`YYYY-MM-DD`).
+* `chage -d 0 <user>` forces a password change at next login.
+* `usermod -L` only locks the password (SSH keys still work); add `-s /sbin/nologin` and/or `-e <date>` to disable login.
+
+### Permissions & Ownership
+* Symbolic `chmod`: `[ugoa][+-=][rwxX]`. Capital `X` sets `x` on directories and already-executable files only.
+* `chown user:group <path>` sets both; `chown :group <path>` or `chgrp group <path>` changes group only.
+
+```bash
+sudo groupadd -g 6000 qa
+sudo groupmod -n qa_team qa
+sudo useradd meera
+sudo useradd dev1
+sudo chage -m 1 -M 60 -W 7 -I 10 -E 2027-03-31 meera
+sudo chage -d 0 dev1
+sudo usermod -L -s /sbin/nologin meera
+sudo chown -R :qa_team /srv/perm_drill
+sudo chmod -R g+rwX /srv/perm_drill
+```
